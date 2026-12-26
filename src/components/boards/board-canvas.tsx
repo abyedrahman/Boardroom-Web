@@ -3,11 +3,18 @@
 import { useState } from "react";
 import { ElementView } from "@/components/boards/element-view";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import type { BoardElement } from "@/lib/types";
+
+const tools = ["pen", "rect", "ellipse", "line", "text", "note", "erase"] as const;
+const color = "#2563eb";
 
 export function BoardCanvas({ canEdit }: { canEdit: boolean }) {
   const [elements, setElements] = useState<BoardElement[]>([]);
-  const [tool, setTool] = useState<"pen" | "note" | "erase">("pen");
+  const [tool, setTool] = useState<(typeof tools)[number]>("pen");
+  const [text, setText] = useState("");
+  const [start, setStart] = useState<number[] | null>(null);
+  const [draft, setDraft] = useState<BoardElement | null>(null);
   const [points, setPoints] = useState<number[]>([]);
 
   // Every screen uses the same 1600 x 900 board
@@ -25,6 +32,20 @@ export function BoardCanvas({ canEdit }: { canEdit: boolean }) {
     setElements((old) => old.filter((element) => element.id !== id)); // later: DELETE
   }
 
+  // Builds a shape from where the drag started to where the pointer is now
+  function makeShape(shape: "rect" | "ellipse" | "line", from: number[], to: number[]): BoardElement {
+    let [x, y] = from;
+    let width = to[0] - x;
+    let height = to[1] - y;
+    if (shape !== "line") {
+      x = Math.min(x, to[0]);
+      y = Math.min(y, to[1]);
+      width = Math.abs(width);
+      height = Math.abs(height);
+    }
+    return { id: crypto.randomUUID(), type: "shape", data: { shape, x, y, width, height, color } };
+  }
+
   return (
     <div className="space-y-3">
       <svg
@@ -34,22 +55,33 @@ export function BoardCanvas({ canEdit }: { canEdit: boolean }) {
           if (!canEdit || tool === "erase") return;
           const [x, y] = position(e);
           if (tool === "note") {
-            add({ id: crypto.randomUUID(), type: "sticky_note", data: { text: "New note", x, y, color: "#ffcc00" } });
+            add({ id: crypto.randomUUID(), type: "sticky_note", data: { text: text.trim() || "New note", x, y, color: "#ffcc00" } });
+            return;
+          }
+          if (tool === "text") {
+            if (text.trim()) add({ id: crypto.randomUUID(), type: "text", data: { text: text.trim(), x, y, font_size: 32 } });
             return;
           }
           e.currentTarget.setPointerCapture(e.pointerId);
-          setPoints([x, y]);
+          if (tool === "pen") setPoints([x, y]);
+          else setStart([x, y]);
         }}
         onPointerMove={(e) => {
+          if (start && (tool === "rect" || tool === "ellipse" || tool === "line")) {
+            setDraft(makeShape(tool, start, position(e)));
+          }
           if (points.length === 0 || points.length >= 4000) return; // API limit
           const next = position(e);
           setPoints((old) => [...old, ...next]);
         }}
         onPointerUp={() => {
           if (points.length >= 4) {
-            add({ id: crypto.randomUUID(), type: "stroke", data: { points, color: "#2563eb", width: 4 } });
+            add({ id: crypto.randomUUID(), type: "stroke", data: { points, color, width: 4 } });
           }
           setPoints([]);
+          if (draft) add(draft);
+          setDraft(null);
+          setStart(null);
         }}
       >
         {elements.map((element) => (
@@ -67,14 +99,20 @@ export function BoardCanvas({ canEdit }: { canEdit: boolean }) {
             )}
           </g>
         ))}
-        <polyline points={points.join(" ")} fill="none" stroke="#2563eb" strokeWidth={4} />
+        <polyline points={points.join(" ")} fill="none" stroke={color} strokeWidth={4} />
+        {draft && <ElementView element={draft} />}
       </svg>
       {canEdit && (
-        <div className="flex gap-2 pl-14">
-          <Button variant={tool === "pen" ? "default" : "outline"} onClick={() => setTool("pen")}>Pen</Button>
-          <Button variant={tool === "note" ? "default" : "outline"} onClick={() => setTool("note")}>Note</Button>
-          <Button variant={tool === "erase" ? "default" : "outline"} onClick={() => setTool("erase")}>Erase</Button>
+        <div className="flex flex-wrap gap-2 pl-14">
+          {tools.map((name) => (
+            <Button key={name} className="capitalize" variant={tool === name ? "default" : "outline"} onClick={() => setTool(name)}>
+              {name}
+            </Button>
+          ))}
           <Button variant="outline" onClick={() => setElements([])}>Clear all</Button>
+          {(tool === "text" || tool === "note") && (
+            <Input aria-label="Text to place" className="w-64" placeholder="Type, then click the board" maxLength={500} value={text} onChange={(e) => setText(e.target.value)} />
+          )}
         </div>
       )}
     </div>
