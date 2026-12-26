@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { BoardElement } from "@/lib/types";
 
-const tools = ["move", "pen", "rect", "ellipse", "line", "text", "note", "erase"] as const;
+const tools = ["move", "pen", "rect", "ellipse", "line", "arrow", "text", "note", "erase"] as const;
 const color = "#2563eb";
 
 // Returns a copy of the element, shifted by dx and dy
@@ -44,11 +44,11 @@ export function BoardCanvas({ canEdit }: { canEdit: boolean }) {
   }
 
   // Builds a shape from where the drag started to where the pointer is now
-  function makeShape(shape: "rect" | "ellipse" | "line", from: number[], to: number[]): BoardElement {
+  function makeShape(shape: "rect" | "ellipse" | "line" | "arrow", from: number[], to: number[]): BoardElement {
     let [x, y] = from;
     let width = to[0] - x;
     let height = to[1] - y;
-    if (shape !== "line") {
+    if (shape === "rect" || shape === "ellipse") {
       x = Math.min(x, to[0]);
       y = Math.min(y, to[1]);
       width = Math.abs(width);
@@ -83,7 +83,7 @@ export function BoardCanvas({ canEdit }: { canEdit: boolean }) {
             const moved = shift(moving.element, x - moving.from[0], y - moving.from[1]);
             setElements((old) => old.map((item) => (item.id === moved.id ? moved : item)));
           }
-          if (start && (tool === "rect" || tool === "ellipse" || tool === "line")) {
+          if (start && (tool === "rect" || tool === "ellipse" || tool === "line" || tool === "arrow")) {
             setDraft(makeShape(tool, start, position(e)));
           }
           if (points.length === 0 || points.length >= 4000) return; // API limit
