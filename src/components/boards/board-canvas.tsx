@@ -6,8 +6,17 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { BoardElement } from "@/lib/types";
 
-const tools = ["pen", "rect", "ellipse", "line", "text", "note", "erase"] as const;
+const tools = ["move", "pen", "rect", "ellipse", "line", "text", "note", "erase"] as const;
 const color = "#2563eb";
+
+// Returns a copy of the element, shifted by dx and dy
+function shift(element: BoardElement, dx: number, dy: number): BoardElement {
+  if (element.type === "stroke") {
+    const points = element.data.points.map((value, i) => value + (i % 2 === 0 ? dx : dy));
+    return { ...element, data: { ...element.data, points } };
+  }
+  return { ...element, data: { ...element.data, x: element.data.x + dx, y: element.data.y + dy } } as BoardElement;
+}
 
 export function BoardCanvas({ canEdit }: { canEdit: boolean }) {
   const [elements, setElements] = useState<BoardElement[]>([]);
@@ -16,10 +25,12 @@ export function BoardCanvas({ canEdit }: { canEdit: boolean }) {
   const [start, setStart] = useState<number[] | null>(null);
   const [draft, setDraft] = useState<BoardElement | null>(null);
   const [points, setPoints] = useState<number[]>([]);
+  const [moving, setMoving] = useState<{ element: BoardElement; from: number[] } | null>(null);
 
   // Every screen uses the same 1600 x 900 board
-  function position(e: React.PointerEvent<SVGSVGElement>) {
-    const box = e.currentTarget.getBoundingClientRect();
+  function position(e: React.PointerEvent<SVGElement>) {
+    const board = e.currentTarget.ownerSVGElement ?? e.currentTarget;
+    const box = board.getBoundingClientRect();
     const scale = 1600 / box.width;
     return [Math.round((e.clientX - box.left) * scale), Math.round((e.clientY - box.top) * scale)];
   }
@@ -52,7 +63,7 @@ export function BoardCanvas({ canEdit }: { canEdit: boolean }) {
         viewBox="0 0 1600 900"
         className="aspect-video w-full touch-none rounded-xl border bg-card"
         onPointerDown={(e) => {
-          if (!canEdit || tool === "erase") return;
+          if (!canEdit || tool === "erase" || tool === "move") return;
           const [x, y] = position(e);
           if (tool === "note") {
             add({ id: crypto.randomUUID(), type: "sticky_note", data: { text: text.trim() || "New note", x, y, color: "#ffcc00" } });
@@ -67,6 +78,11 @@ export function BoardCanvas({ canEdit }: { canEdit: boolean }) {
           else setStart([x, y]);
         }}
         onPointerMove={(e) => {
+          if (moving) {
+            const [x, y] = position(e);
+            const moved = shift(moving.element, x - moving.from[0], y - moving.from[1]);
+            setElements((old) => old.map((item) => (item.id === moved.id ? moved : item)));
+          }
           if (start && (tool === "rect" || tool === "ellipse" || tool === "line")) {
             setDraft(makeShape(tool, start, position(e)));
           }
@@ -82,14 +98,21 @@ export function BoardCanvas({ canEdit }: { canEdit: boolean }) {
           if (draft) add(draft);
           setDraft(null);
           setStart(null);
+          setMoving(null); // later: save the new place with PATCH
         }}
       >
         {elements.map((element) => (
           <g
             key={element.id}
-            className={tool === "erase" ? "cursor-pointer" : undefined}
-            onPointerDown={() => {
-              if (canEdit && tool === "erase") remove(element.id);
+            className={tool === "move" ? "cursor-move" : tool === "erase" ? "cursor-pointer" : undefined}
+            pointerEvents={tool === "move" && element.type === "shape" ? "all" : undefined}
+            onPointerDown={(e) => {
+              if (!canEdit) return;
+              if (tool === "erase") remove(element.id);
+              if (tool === "move") {
+                e.currentTarget.ownerSVGElement?.setPointerCapture(e.pointerId);
+                setMoving({ element, from: position(e) });
+              }
             }}
           >
             <ElementView element={element} />
