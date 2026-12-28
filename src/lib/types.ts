@@ -1,5 +1,40 @@
-export type ApiMeta = { page: number; limit: number; total: number; totalPages: number };
+// ---------- API answers (Abrar) ----------
+export type ApiMeta = {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+};
 
+export type ApiSuccess<T> = {
+  success: true;
+  message: string;
+  data: T;
+  meta: ApiMeta | null; // only for lists with pages
+};
+
+export type User = {
+  id: string;
+  name: string;
+  email: string;
+  role: "ROLE_USER" | "ROLE_ADMIN";
+};
+
+// ---------- Rooms ----------
+export type RoomRole = "owner" | "editor" | "viewer";
+
+export type Room = {
+  id: string;
+  name: string;
+  description: string | null;
+  max_members: number;
+  requires_approval: boolean;
+  created_at: string;
+  my_role?: RoomRole;
+  member_count?: number;
+};
+
+// ---------- Boards and chat (Rokon) ----------
 export type Board = { id: string; title: string };
 
 export type Message = { id: string; sender_name: string; body: string; is_edited: boolean };
