@@ -25,7 +25,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
           width={410}
           height={230}
           loading="eager"
-          className="mt-auto hidden lg:block"
+          className="m-auto hidden h-auto w-full max-w-xl lg:block"
         />
       </aside>
 

@@ -14,16 +14,22 @@ export const passwordRules = [
   { label: "A symbol, like @ or #", test: /[^A-Za-z0-9]/ },
 ];
 
-export const registerSchema = z.object({
-  name: z.string().trim().min(2, "Enter your full name").max(60, "Use 60 characters or less"),
-  email: z.email("Enter a valid email address").max(120, "This email is too long"),
-  password: z
-    .string()
-    .refine(
-      (value) => passwordRules.every((rule) => rule.test.test(value)),
-      "The password must follow all the rules below",
-    ),
-});
+export const registerSchema = z
+  .object({
+    name: z.string().trim().min(2, "Enter your full name").max(60, "Use 60 characters or less"),
+    email: z.email("Enter a valid email address").max(120, "This email is too long"),
+    password: z
+      .string()
+      .refine(
+        (value) => passwordRules.every((rule) => rule.test.test(value)),
+        "The password must follow all the rules below",
+      ),
+    confirm: z.string(),
+  })
+  .refine((values) => values.password === values.confirm, {
+    path: ["confirm"],
+    message: "The two passwords do not match",
+  });
 
 export type LoginValues = z.infer<typeof loginSchema>;
 export type RegisterValues = z.infer<typeof registerSchema>;

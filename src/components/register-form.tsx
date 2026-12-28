@@ -24,15 +24,15 @@ export function RegisterForm() {
   } = useForm<RegisterValues>({ resolver: zodResolver(registerSchema) });
   const password = useWatch({ control, name: "password" }) ?? "";
 
-  async function onSubmit(values: RegisterValues) {
+  async function onSubmit({ name, email, password }: RegisterValues) {
     try {
-      await apiClient("/auth/register", { method: "POST", body: JSON.stringify(values) });
+      await apiClient("/auth/register", { method: "POST", body: JSON.stringify({ name, email, password }) });
     } catch (e) {
       setError("root", { message: errorMessage(e) });
       return;
     }
     // The account is ready, so log in with the same values
-    await fetch("/api/auth/login", { method: "POST", body: JSON.stringify(values) });
+    await fetch("/api/auth/login", { method: "POST", body: JSON.stringify({ email, password }) });
     router.replace(nextPage(params.get("next")));
     router.refresh();
   }
@@ -75,6 +75,14 @@ export function RegisterForm() {
           );
         })}
       </ul>
+      <TextField
+        label="Confirm password"
+        type="password"
+        placeholder="Type it again"
+        autoComplete="new-password"
+        error={errors.confirm?.message}
+        {...register("confirm")}
+      />
       {errors.root && (
         <p role="alert" className="rounded-lg bg-destructive/10 px-3.5 py-2.5 text-sm text-destructive">
           {errors.root.message}
