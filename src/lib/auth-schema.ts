@@ -1,33 +1,35 @@
 import { z } from "zod";
 
-export const signInSchema = z.object({
-  identifier: z
-    .string()
-    .trim()
-    .min(1, "Enter your university email or employee ID.")
-    .refine(
-      (value) => !value.includes("@") || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value),
-      "Enter a valid email address or employee ID.",
-    ),
-  password: z.string().min(1, "Enter your password."),
+export const loginSchema = z.object({
+  email: z.email("Enter a valid email address"),
+  password: z.string().min(1, "Enter your password"),
 });
 
-export const authSessionSchema = z.object({
-  accessToken: z.string().min(1),
-  refreshToken: z.string().min(1),
-  tokenType: z.literal("Bearer"),
-  expiresIn: z.number().positive(),
-  refreshTokenExpiresAt: z.string().min(1),
-  sessionId: z.string().min(1),
-  user: z.object({
-    id: z.string(),
-    email: z.string().optional(),
-    name: z.string().optional(),
-    roles: z.array(z.string()),
-    permissions: z.array(z.string()),
-    rolePermissions: z.record(z.string(), z.array(z.string())).optional(),
-  }),
-});
+// The same five rules as in the API. The register form shows them as a checklist.
+export const passwordRules = [
+  { label: "8 or more characters", test: /.{8,}/ },
+  { label: "A lowercase letter", test: /[a-z]/ },
+  { label: "An uppercase letter", test: /[A-Z]/ },
+  { label: "A number", test: /\d/ },
+  { label: "A symbol, like @ or #", test: /[^A-Za-z0-9]/ },
+];
 
-export type SignInValues = z.infer<typeof signInSchema>;
-export type AuthSession = z.infer<typeof authSessionSchema>;
+export const registerSchema = z
+  .object({
+    name: z.string().trim().min(2, "Enter your full name").max(60, "Use 60 characters or less"),
+    email: z.email("Enter a valid email address").max(120, "This email is too long"),
+    password: z
+      .string()
+      .refine(
+        (value) => passwordRules.every((rule) => rule.test.test(value)),
+        "The password must follow all the rules below",
+      ),
+    confirm: z.string(),
+  })
+  .refine((values) => values.password === values.confirm, {
+    path: ["confirm"],
+    message: "The two passwords do not match",
+  });
+
+export type LoginValues = z.infer<typeof loginSchema>;
+export type RegisterValues = z.infer<typeof registerSchema>;

@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 410 230" font-family="Arial, sans-serif">
+  <g fill="none" stroke="#fff" stroke-width="2">
+    <path d="M140 38 104 94M156 38l36 56M184 124l-14 40M200 124l14 40" stroke="#c7d2fe" />
+    <circle cx="148" cy="24" r="17" />
+    <circle cx="97" cy="108" r="17" />
+    <circle cx="192" cy="108" r="17" stroke="#fde68a" stroke-width="3" />
+    <circle cx="165" cy="180" r="17" stroke-dasharray="5 4" />
+    <circle cx="221" cy="180" r="17" />
+    <path d="M273 14h122v92H273z" />
+    <path d="M288 40h92M288 61h68M288 82h80" stroke="#c7d2fe" />
+    <path d="M28 224c46-24 90 6 140-6s96-30 150 0" stroke="#f9a8d4" stroke-width="3" />
+  </g>
+  <g fill="#fff" font-size="14" text-anchor="middle">
+    <text x="148" y="29">8</text>
+    <text x="97" y="113">3</text>
+    <text x="192" y="113">10</text>
+    <text x="221" y="185">14</text>
+  </g>
+  <g font-size="11" font-weight="bold" text-anchor="middle">
+    <path d="m174 2 13 9-8 3-3 8zM186 22h46v18h-46z" fill="#fde68a" />
+    <text x="209" y="35" fill="#4c3a06">Abrar</text>
+    <path d="m56 130 13 9-8 3-3 8zM68 150h46v18H68z" fill="#7dd3fc" />
+    <text x="91" y="163" fill="#083b55">Rokon</text>
+    <path d="m288 116 13 9-8 3-3 8zM300 136h42v18h-42z" fill="#6ee7b7" />
+    <text x="321" y="149" fill="#064e3b">Faiza</text>
+    <path d="m350 164 13 9-8 3-3 8zM362 184h46v18h-46z" fill="#fdba74" />
+    <text x="385" y="197" fill="#5f2a06">Shams</text>
+  </g>
+</svg>
